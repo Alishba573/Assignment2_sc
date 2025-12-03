@@ -1,0 +1,202 @@
+import java.io.FileWriter;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+
+
+
+    enum UserType {
+        REGULAR, PREMIUM, VIP
+    }
+
+    enum PaymentType {
+        CASH, CARD, BANK, OTHER
+    }
+
+
+    static class OrderRequest {
+
+        private String userName;
+        private int productId;
+        private int qty;
+        private double price;
+        private String address;
+        private boolean urgent;
+        private String notes;
+        private LocalDate date;
+
+        public OrderRequest(String userName, int productId, int qty, double price,
+                            String address, boolean urgent, String notes,
+                            int day, int month, int year) {
+
+            this.userName = userName;
+            this.productId = productId;
+            this.qty = qty;
+            this.price = price;
+            this.address = address;
+            this.urgent = urgent;
+            this.notes = notes;
+            this.date = LocalDate.of(year, month, day);
+        }
+
+        public String getUserName() { return userName; }
+        public int getProductId() { return productId; }
+        public int getQty() { return qty; }
+        public double getPrice() { return price; }
+        public boolean isUrgent() { return urgent; }
+        public LocalDate getDate() { return date; }
+    }
+
+
+
+    static class DiscountService {
+        public double applyUserDiscount(UserType type, double total) {
+            switch (type) {
+                case REGULAR: return total - 1;
+                case PREMIUM: return total - 5;
+                case VIP: return total - 10;
+                default: return total;
+            }
+        }
+    }
+
+    static class ShippingService {
+        public int calculateShipping(int distance) {
+            if (distance < 10) return 50;
+            if (distance < 50) return 100;
+            if (distance < 100) return 150;
+            return 200;
+        }
+    }
+
+    static class LogService {
+        private List<String> logs = new ArrayList<>();
+
+        public void add(String msg) { logs.add(msg); }
+
+        public void exportToFile(String filename) {
+            try {
+                FileWriter fw = new FileWriter(filename);
+                for (String s : logs) fw.write(s + "\n");
+                fw.close();
+            } catch (Exception ex) {
+                System.out.println("Log export error");
+            }
+        }
+    }
+
+    static class ReportService {
+        public void printOrderReport(OrderRequest req, double total) {
+            System.out.println("----- ORDER REPORT -----");
+            System.out.println("User: " + req.getUserName());
+            System.out.println("Product: " + req.getProductId());
+            System.out.println("Quantity: " + req.getQty());
+            System.out.println("Total: " + total);
+            System.out.println("Date: " + req.getDate());
+        }
+
+        public void printOrderSummary(String user, double total) {
+            System.out.println("----- ORDER SUMMARY -----");
+            System.out.println("User: " + user);
+            System.out.println("Total: " + total);
+        }
+    }
+
+    static class PaymentService {
+        public void processPayment(PaymentType type) {
+            switch (type) {
+                case CASH: System.out.println("Payment: Cash"); break;
+                case CARD: System.out.println("Payment: Card"); break;
+                case BANK: System.out.println("Payment: Bank Transfer"); break;
+                default: System.out.println("Payment: Other");
+            }
+        }
+    }
+
+    static class NotificationService {
+        public void notify(String user, String msg) {
+            System.out.println("Notification for " + user + ": " + msg);
+        }
+    }
+
+    static class OrderRepository {
+        public void saveOrder(String user, int productId, double total) {
+            try {
+                FileWriter fw = new FileWriter("order_data.txt", true);
+                fw.write("U:" + user + " P:" + productId + " T:" + total + "\n");
+                fw.close();
+            } catch (Exception ex) {
+                System.out.println("Write error");
+            }
+        }
+    }
+
+  
+
+    static class OrderService {
+
+        private static final int BASE_A = 10;
+        private static final int BASE_B = 20;
+
+        private DiscountService discountService = new DiscountService();
+        private LogService logService = new LogService();
+        private OrderRepository repo = new OrderRepository();
+        private PaymentService paymentService = new PaymentService();
+        private ReportService reportService = new ReportService();
+        private NotificationService notificationService = new NotificationService();
+
+        public void processOrder(OrderRequest req, UserType type, PaymentType pay) {
+
+            logService.add("Start:" + req.getUserName());
+
+            int qty = validateQty(req.getQty());
+            if (req.isUrgent()) qty++;
+
+            double total = calculateTotal(req, qty, type);
+
+            repo.saveOrder(req.getUserName(), req.getProductId(), total);
+
+            paymentService.processPayment(pay);
+
+            reportService.printOrderReport(req, total);
+            reportService.printOrderSummary(req.getUserName(), total);
+
+            notificationService.notify(req.getUserName(),"Your order processed!");
+
+            logService.add("End:" + req.getUserName());
+        }
+
+        private int validateQty(int qty) {
+            if (qty <= 0) throw new IllegalArgumentException("Invalid qty");
+            return qty;
+        }
+
+        private double calculateTotal(OrderRequest req, int qty, UserType type) {
+            double total = qty * req.getPrice() + BASE_A + BASE_B;
+            return discountService.applyUserDiscount(type, total);
+        }
+    }
+
+   
+
+    public static void main(String[] args) {
+
+        OrderRequest req = new OrderRequest(
+                "Alishba",
+                101,
+                2,
+                999.99,
+                "Karachi",
+                true,
+                "Handle with care",
+                12, 11, 2025
+        );
+
+        OrderService service = new OrderService();
+        service.processOrder(req, UserType.PREMIUM, PaymentType.CASH);
+    }
+}
+
+U:Alishba P:101 T:3024.9700000000003
